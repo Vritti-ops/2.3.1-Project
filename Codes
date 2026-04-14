@@ -1,0 +1,132 @@
+#ENCODER
+import tkinter as tk
+from tkinter import messagebox
+import turtle as trtl
+from PIL import ImageGrab
+import ctypes
+
+
+# Fix for high-resolution/scaled screens
+try:
+    ctypes.windll.shcore.SetProcessDpiAwareness(1)
+except Exception:
+    pass
+
+
+# message to encode
+message = "secret"
+block_size = 30
+start_x = -200
+start_y = 200
+
+
+# create screen
+screen = trtl.getscreen()
+screen.colormode(255)
+screen.setup(800, 600) # Fixed size for consistency
+
+
+# painter setup
+painter = trtl.Turtle()
+painter.penup()
+painter.speed(0)
+painter.shape("square")
+painter.shapesize(1.5) # 30 px squares
+painter.goto(start_x, start_y)
+
+
+# letters to ASCII to color
+for char in message:
+    val = ord(char)
+    r = 100
+    g = (val * 2) % 255
+    b = 255 - val
+   
+    painter.color(r, g, b)
+    painter.stamp()
+    painter.forward(block_size)
+
+
+# saves image
+def create_image():
+    painter.hideturtle()
+    canvas = trtl.getcanvas()
+   
+   
+    x = canvas.winfo_rootx()
+    y = canvas.winfo_rooty()
+    w = canvas.winfo_width()
+    h = canvas.winfo_height()
+   
+   
+    img = ImageGrab.grab(bbox=(x, y, x + w, y + h))
+    img.save("color_output.png")
+    messagebox.showinfo(message="Encoded image saved as color_output.png")
+
+
+# Delay slightly to ensure window is rendered before grabbing
+screen.ontimer(create_image, 500)
+trtl.done()
+
+
+
+
+
+#DECODER
+import tkinter as tk
+from tkinter import messagebox
+from PIL import Image
+import ctypes
+
+
+# debug code
+try:
+    ctypes.windll.shcore.SetProcessDpiAwareness(1)
+except Exception:
+    pass
+
+
+def decode_image():
+    try:
+        img = Image.open("color_output.png").convert('RGB')
+    except FileNotFoundError:
+        messagebox.showerror(message="Could not find color_output.png!")
+        return
+
+
+    width, height = img.size
+    BLOCK_STEP = 30
+   
+    # coordinates
+    curr_x = (width // 2) - 200
+    curr_y = (height // 2) - 200
+   
+    decoded_str = ""
+   
+    # scanning the colors to piece message together
+    while curr_x < width:
+        try:
+            r, g, b = img.getpixel((curr_x, curr_y))
+        except IndexError:
+            break
+           
+        # boundaries
+        if r > 240 and g > 240 and b > 240:
+            break
+           
+        char_val = 255 - b
+        decoded_str += chr(char_val)
+       
+        curr_x += BLOCK_STEP
+
+
+    if decoded_str:
+        messagebox.showinfo(title="Decoded!", message=f"The message is: {decoded_str}")
+    else:
+        messagebox.showwarning(message="No message found. Check your coordinates!")
+
+
+# runs the decoder
+root = tk.Tk()
+root.withdraw()
+decode_image()
